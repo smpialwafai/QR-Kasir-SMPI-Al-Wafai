@@ -153,6 +153,7 @@
     .btn-green:disabled {
       background: #94a3b8;
       box-shadow: none;
+      cursor: not-allowed;
     }
 
     .btn-red {
@@ -227,6 +228,11 @@
       margin-top: 8px;
     }
 
+    .tunggakan-lunas {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
     /* FORM INPUT */
     label {
       font-weight: 600;
@@ -254,6 +260,14 @@
       background: #ffffff;
     }
 
+    input[readonly] {
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 600;
+      cursor: not-allowed;
+      border-color: #cbd5e1;
+    }
+
     .section-title {
       font-size: 13px;
       font-weight: 700;
@@ -271,6 +285,18 @@
       margin-top: 8px;
       font-size: 13px;
       color: #78350f;
+    }
+
+    .tagihan-kosong-info {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #15803d;
+      padding: 11px 12px;
+      border-radius: 10px;
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
     }
 
     .riwayat-box {
@@ -334,7 +360,6 @@
           ⏹ HENTIKAN KAMERA
         </button>
         
-        <!-- Tanpa atribut capture="environment" agar HP menampilkan pilihan Kamera atau Galeri/File -->
         <input type="file" id="fileQrInput" accept="image/*" style="display:none;" onchange="scanDariFile(this)">
         <button type="button" class="btn-gray" onclick="document.getElementById('fileQrInput').click()">
           🖼️ FOTO / PILIH GAMBAR QR
@@ -356,7 +381,7 @@
           <div class="saldo-card">
             <div class="saldo-label">Saldo Tabungan QR</div>
             <div class="saldo-big">Rp <span id="sSaldo"></span></div>
-            <div class="tunggakan-badge">Total Tunggakan: Rp <span id="sTunggakan"></span></div>
+            <div class="tunggakan-badge" id="badgeTunggakan">Total Tunggakan: Rp <span id="sTunggakan"></span></div>
           </div>
         </div>
 
@@ -375,6 +400,9 @@
 
         <!-- FORM TRANSAKSI PETUGAS -->
         <div id="formKasir" style="display:none; border-top:2px solid #e2e8f0; margin-top:16px; padding-top:10px;">
+          <label>📅 Tanggal & Waktu Transaksi (Otomatis)</label>
+          <input type="text" id="tglTransaksi" readonly>
+
           <label>Pilih Jenis Layanan</label>
           <select id="modeTransaksi" onchange="ubahModeForm()">
             <option value="KELUAR">Uang Keluar (Jajan / Beli Buku / Seragam)</option>
@@ -403,6 +431,9 @@
           <div id="grupTagihan" style="display:none;">
             <label>Pilih Tagihan yang Dilunasi</label>
             <select id="pilihTagihan"></select>
+            <div id="infoTagihanKosong" class="tagihan-kosong-info" style="display:none;">
+              ✅ Tidak ada tagihan belum lunas untuk siswa ini
+            </div>
           </div>
 
           <button class="btn-green" id="btnSubmit" onclick="simpanTransaksi()">✅ PROSES & KIRIM STRUK WA</button>
@@ -428,6 +459,18 @@
     let html5QrCode = null;
     let kameraSedangAktif = false;
     let idSiswaAktif = "";
+    let timerWaktu = null;
+    let jumlahTagihanAktif = 0;
+
+    function updateWaktuRealTime() {
+      const el = document.getElementById("tglTransaksi");
+      if (!el) return;
+      const now = new Date();
+      const opsiTanggal = { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' };
+      const tglStr = now.toLocaleDateString('id-ID', opsiTanggal);
+      const jamStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      el.value = `${tglStr} • ${jamStr} WIB`;
+    }
 
     async function panggilServerGAS(dataKirim) {
       const response = await fetch(GAS_API_URL, {
@@ -529,10 +572,19 @@
           document.getElementById("sSaldo").innerText = res.siswa.saldo.toLocaleString("id-ID");
           document.getElementById("sTunggakan").innerText = res.siswa.tunggakan.toLocaleString("id-ID");
 
+          const badgeTunggakan = document.getElementById("badgeTunggakan");
+          if (res.siswa.tunggakan === 0) {
+            badgeTunggakan.classList.add("tunggakan-lunas");
+          } else {
+            badgeTunggakan.classList.remove("tunggakan-lunas");
+          }
+
           const divTag = document.getElementById("listTagihan");
           const selTag = document.getElementById("pilihTagihan");
           divTag.innerHTML = "";
           selTag.innerHTML = "";
+          jumlahTagihanAktif = res.tagihan.length;
+
           if (res.tagihan.length > 0) {
             document.getElementById("boxTagihan").style.display = "block";
             res.tagihan.forEach(t => {
@@ -554,6 +606,7 @@
           });
 
           document.getElementById("panelSiswa").style.display = "block";
+          ubahModeForm();
         })
         .catch(function(err) {
           alert("Gagal terhubung ke database Google Sheets. Pastikan internet aktif dan Apps Script sudah di-deploy versi baru.");
@@ -566,13 +619,35 @@
       if (!pin) { alert("Masukkan PIN Petugas terlebih dahulu!"); return; }
       document.getElementById("boxBukaKasir").style.display = "none";
       document.getElementById("formKasir").style.display = "block";
+      updateWaktuRealTime();
+      if (timerWaktu) clearInterval(timerWaktu);
+      timerWaktu = setInterval(updateWaktuRealTime, 1000);
+      ubahModeForm();
     }
 
     function ubahModeForm() {
       const m = document.getElementById("modeTransaksi").value;
       const isTagihan = (m === "LUNAS_TUNAI" || m === "LUNAS_SALDO");
+      const btnSubmit = document.getElementById("btnSubmit");
+      const selTag = document.getElementById("pilihTagihan");
+      const infoKosong = document.getElementById("infoTagihanKosong");
+
       document.getElementById("grupTabungan").style.display = isTagihan ? "none" : "block";
       document.getElementById("grupTagihan").style.display = isTagihan ? "block" : "none";
+
+      if (isTagihan) {
+        if (jumlahTagihanAktif === 0) {
+          selTag.style.display = "none";
+          infoKosong.style.display = "block";
+          btnSubmit.disabled = true;
+        } else {
+          selTag.style.display = "block";
+          infoKosong.style.display = "none";
+          btnSubmit.disabled = false;
+        }
+      } else {
+        btnSubmit.disabled = false;
+      }
     }
 
     function simpanTransaksi() {
@@ -606,10 +681,15 @@
     }
 
     function resetScanner() {
+      if (timerWaktu) {
+        clearInterval(timerWaktu);
+        timerWaktu = null;
+      }
       document.getElementById("panelSiswa").style.display = "none";
       document.getElementById("formKasir").style.display = "none";
       document.getElementById("boxBukaKasir").style.display = "block";
       document.getElementById("areaScan").style.display = "block";
+      document.getElementById("modeTransaksi").value = "KELUAR";
       document.getElementById("nominal").value = "";
       document.getElementById("keterangan").value = "";
       document.getElementById("status").innerText = "Tekan tombol biru di bawah untuk memindai kartu QR siswa";
