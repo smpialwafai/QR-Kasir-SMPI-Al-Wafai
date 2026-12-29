@@ -2,33 +2,306 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Keuangan & Tagihan QR - SMPI Al-Wafai</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #f0f4f8;
-    }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
-    }
+    body { font-family: sans-serif; background: #f0f4f8; margin: 0; padding: 14px; color: #222; }
+    .card { background: #fff; max-width: 460px; margin: auto; padding: 18px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    h2 { text-align: center; color: #0f5132; margin: 0 0 12px 0; font-size: 17px; }
+    #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-bottom: 10px; background: #000; min-height: 240px; display: none; }
+    .info-box { background: #e8f5e9; padding: 12px; border-radius: 8px; margin-bottom: 14px; border-left: 4px solid #198754; }
+    .saldo-big { font-size: 20px; font-weight: bold; color: #0f5132; margin-top: 6px; }
+    label { font-weight: bold; display: block; margin-top: 10px; font-size: 13px; }
+    select, input { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+    button { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-green { background: #198754; color: #fff; }
+    .btn-green:disabled { background: #999; }
+    .btn-blue { background: #0d6efd; color: #fff; }
+    .btn-red { background: #dc3545; color: #fff; }
+    .btn-gray { background: #6c757d; color: #fff; }
+    .tagihan-item { background: #fff3cd; border: 1px solid #ffe69c; padding: 8px; border-radius: 6px; margin-top: 6px; font-size: 13px; }
+    .riwayat-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eee; font-size: 12px; }
+    .in { color: #198754; font-weight: bold; }
+    .out { color: #dc3545; font-weight: bold; }
   </style>
 </head>
 <body>
-  <iframe 
-    src="https://script.google.com/macros/s/AKfycby_5Fkz2En5C1hdh1wI4JeQrSr9f7Kd1ieomr932d5iUTBxSR3fArx9gkTIMjGFgKkROA/exec" 
-    allow="camera *; microphone *; geolocation *"
-    allowfullscreen>
-  </iframe>
+  <div class="card">
+    <h2>KEUANGAN & TAGIHAN QR<br><small style="color:#555; font-weight:normal;">SMPI AL-WAFAI</small></h2>
+    
+    <!-- AREA SCANNER KAMERA LANGSUNG -->
+    <div id="areaScan">
+      <div id="reader"></div>
+      <div id="status" style="text-align:center; font-size:13px; font-weight:bold; color:#555; margin-bottom:8px;">
+        Tekan tombol biru di bawah untuk memindai QR siswa
+      </div>
+      
+      <button type="button" class="btn-blue" id="btnMulaiKamera" onclick="mulaiKamera()">📷 MULAI SCAN KAMERA</button>
+      <button type="button" class="btn-red" id="btnStopKamera" style="display:none;" onclick="hentikanKamera()">⏹ HENTIKAN KAMERA</button>
+      
+      <input type="file" id="fileQrInput" accept="image/*" capture="environment" style="display:none;" onchange="scanDariFile(this)">
+      <button type="button" class="btn-gray" onclick="document.getElementById('fileQrInput').click()">🖼️ FOTO / PILIH GAMBAR QR</button>
+    </div>
+
+    <!-- HASIL SCAN SISWA -->
+    <div id="panelSiswa" style="display:none;">
+      <div class="info-box">
+        <div><strong>Nama:</strong> <span id="sNama"></span> (<span id="sKelas"></span> - <span id="sProg"></span>)</div>
+        <div><strong>ID Siswa:</strong> <span id="sId"></span></div>
+        <div class="saldo-big">Saldo QR: Rp <span id="sSaldo"></span></div>
+        <div style="font-size:13px; color:#b02a37; margin-top:4px;"><strong>Total Tunggakan:</strong> Rp <span id="sTunggakan"></span></div>
+      </div>
+
+      <!-- DAFTAR TAGIHAN BELUM LUNAS -->
+      <div id="boxTagihan" style="display:none; margin-bottom:14px;">
+        <strong style="font-size:13px;">Tagihan Belum Lunas:</strong>
+        <div id="listTagihan"></div>
+      </div>
+
+      <!-- TOMBOL BUKA MODE PETUGAS (PIN) -->
+      <div id="boxBukaKasir">
+        <label>PIN Petugas (Untuk Input Transaksi / Pelunasan)</label>
+        <input type="password" id="pinPetugas" placeholder="Masukkan PIN Petugas..." inputmode="numeric">
+        <button class="btn-green" onclick="bukaFormKasir()">BUKA FORM TRANSAKSI KASIR</button>
+      </div>
+
+      <!-- FORM TRANSAKSI PETUGAS -->
+      <div id="formKasir" style="display:none; border-top:2px solid #eee; margin-top:14px; padding-top:10px;">
+        <label>Pilih Jenis Layanan</label>
+        <select id="modeTransaksi" onchange="ubahModeForm()">
+          <option value="KELUAR">Uang Keluar (Jajan / Beli Buku / Seragam)</option>
+          <option value="MASUK">Uang Masuk (Top Up / Setor Tabungan)</option>
+          <option value="LUNAS_TUNAI">Pelunasan Tagihan SPP (Bayar Tunai)</option>
+          <option value="LUNAS_SALDO">Pelunasan Tagihan SPP (Potong Saldo QR)</option>
+        </select>
+
+        <div id="grupTabungan">
+          <label>Kategori / Keperluan</label>
+          <select id="kategori">
+            <option value="Jajan Kantin">Jajan Kantin</option>
+            <option value="Beli Buku / ATK">Beli Buku / ATK</option>
+            <option value="Beli Seragam">Beli Seragam</option>
+            <option value="Iuran Kegiatan">Iuran Kegiatan</option>
+            <option value="Setor Tabungan">Setor Tabungan</option>
+          </select>
+
+          <label>Nominal (Rp)</label>
+          <input type="number" id="nominal" placeholder="Contoh: 10000" inputmode="numeric">
+          
+          <label>Keterangan Tambahan (Opsional)</label>
+          <input type="text" id="keterangan" placeholder="Catatan singkat...">
+        </div>
+
+        <div id="grupTagihan" style="display:none;">
+          <label>Pilih Tagihan yang Dilunasi</label>
+          <select id="pilihTagihan"></select>
+        </div>
+
+        <button class="btn-green" id="btnSubmit" onclick="simpanTransaksi()">PROSES & KIRIM STRUK WA</button>
+      </div>
+
+      <!-- 15 RIWAYAT TRANSAKSI TERAKHIR -->
+      <div style="margin-top:16px; border-top:1px dashed #ccc; padding-top:10px;">
+        <strong style="font-size:13px;">15 Riwayat Transaksi Terakhir:</strong>
+        <div id="listRiwayat" style="margin-top:6px;"></div>
+      </div>
+
+      <button class="btn-gray" onclick="resetScanner()">Scan Kartu Siswa Lain</button>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycby_5Fkz2En5C1hdh1wI4JeQrSr9f7Kd1ieomr932d5iUTBxSR3fArx9gkTIMjGFgKkROA/exec";
+    let html5QrCode = null;
+    let kameraSedangAktif = false;
+    let idSiswaAktif = "";
+
+    async function panggilServerGAS(dataKirim) {
+      const response = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(dataKirim)
+      });
+      return await response.json();
+    }
+
+    function mulaiKamera() {
+      const readerDiv = document.getElementById("reader");
+      readerDiv.style.display = "block";
+      document.getElementById("status").innerText = "Membuka kamera belakang...";
+      document.getElementById("btnMulaiKamera").style.display = "none";
+      document.getElementById("btnStopKamera").style.display = "block";
+
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader");
+      }
+
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          hentikanKamera().then(() => {
+            onScanSuccess(decodedText);
+          });
+        },
+        (errorMessage) => {}
+      ).then(() => {
+        kameraSedangAktif = true;
+        document.getElementById("status").innerText = "Arahkan kamera ke QR Code kartu siswa...";
+      }).catch((err) => {
+        kameraSedangAktif = false;
+        readerDiv.style.display = "none";
+        document.getElementById("btnMulaiKamera").style.display = "block";
+        document.getElementById("btnStopKamera").style.display = "none";
+        document.getElementById("status").innerHTML = 
+          "<span style='color:#dc3545;'>Gagal membuka kamera: " + err + "</span><br>" +
+          "<small>Pastikan izin kamera untuk situs ini sudah diizinkan di browser.</small>";
+      });
+    }
+
+    function hentikanKamera() {
+      if (html5QrCode && kameraSedangAktif) {
+        return html5QrCode.stop().then(() => {
+          kameraSedangAktif = false;
+          document.getElementById("reader").style.display = "none";
+          document.getElementById("btnMulaiKamera").style.display = "block";
+          document.getElementById("btnStopKamera").style.display = "none";
+        }).catch(() => {
+          kameraSedangAktif = false;
+        });
+      }
+      return Promise.resolve();
+    }
+
+    function scanDariFile(input) {
+      if (!input.files || input.files.length === 0) return;
+      const file = input.files[0];
+      document.getElementById("status").innerText = "Membaca QR dari foto...";
+
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader");
+      }
+
+      hentikanKamera().then(() => {
+        html5QrCode.scanFile(file, false)
+          .then(decodedText => {
+            input.value = "";
+            onScanSuccess(decodedText);
+          })
+          .catch(() => {
+            input.value = "";
+            alert("QR Code tidak terbaca di gambar tersebut. Pastikan foto jelas.");
+            document.getElementById("status").innerText = "Silakan coba foto ulang atau scan lagi.";
+          });
+      });
+    }
+
+    function onScanSuccess(kode) {
+      document.getElementById("areaScan").style.display = "none";
+      document.getElementById("status").innerText = "Mengambil data siswa dari server...";
+
+      panggilServerGAS({ action: "cariSiswa", kode: kode })
+        .then(function(res) {
+          if (res.status !== "OK") {
+            alert(res.pesan);
+            resetScanner();
+            return;
+          }
+          document.getElementById("status").innerText = "";
+          idSiswaAktif = res.siswa.id;
+          document.getElementById("sId").innerText = res.siswa.id;
+          document.getElementById("sNama").innerText = res.siswa.nama;
+          document.getElementById("sKelas").innerText = res.siswa.kelas;
+          document.getElementById("sProg").innerText = res.siswa.program;
+          document.getElementById("sSaldo").innerText = res.siswa.saldo.toLocaleString("id-ID");
+          document.getElementById("sTunggakan").innerText = res.siswa.tunggakan.toLocaleString("id-ID");
+
+          const divTag = document.getElementById("listTagihan");
+          const selTag = document.getElementById("pilihTagihan");
+          divTag.innerHTML = "";
+          selTag.innerHTML = "";
+          if (res.tagihan.length > 0) {
+            document.getElementById("boxTagihan").style.display = "block";
+            res.tagihan.forEach(t => {
+              divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.idTagihan})<br>Nominal: Rp${t.nominal.toLocaleString("id-ID")} • JT: ${t.jatuhTempo}</div>`;
+              selTag.innerHTML += `<option value="${t.rowIndex}">${t.jenis} - Rp${t.nominal.toLocaleString("id-ID")}</option>`;
+            });
+          } else {
+            document.getElementById("boxTagihan").style.display = "none";
+          }
+
+          const divRiw = document.getElementById("listRiwayat");
+          divRiw.innerHTML = res.riwayat.length ? "" : "<div style='font-size:12px;color:#777;'>Belum ada riwayat transaksi.</div>";
+          res.riwayat.forEach(r => {
+            const isIn = r.jenis === "MASUK";
+            divRiw.innerHTML += `<div class="riwayat-item">
+              <span><strong>${r.kategori}</strong><br><small style="color:#777">${r.waktu}</small></span>
+              <span class="${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}Rp${r.nominal.toLocaleString("id-ID")}</span>
+            </div>`;
+          });
+
+          document.getElementById("panelSiswa").style.display = "block";
+        })
+        .catch(function(err) {
+          alert("Gagal terhubung ke database Google Sheets. Pastikan internet aktif dan Apps Script sudah di-deploy versi baru.");
+          resetScanner();
+        });
+    }
+
+    function bukaFormKasir() {
+      const pin = document.getElementById("pinPetugas").value;
+      if (!pin) { alert("Masukkan PIN Petugas terlebih dahulu!"); return; }
+      document.getElementById("boxBukaKasir").style.display = "none";
+      document.getElementById("formKasir").style.display = "block";
+    }
+
+    function ubahModeForm() {
+      const m = document.getElementById("modeTransaksi").value;
+      const isTagihan = (m === "LUNAS_TUNAI" || m === "LUNAS_SALDO");
+      document.getElementById("grupTabungan").style.display = isTagihan ? "none" : "block";
+      document.getElementById("grupTagihan").style.display = isTagihan ? "block" : "none";
+    }
+
+    function simpanTransaksi() {
+      const mode = document.getElementById("modeTransaksi").value;
+      const payload = {
+        pin: document.getElementById("pinPetugas").value,
+        idSiswa: idSiswaAktif,
+        mode: mode,
+        kategori: document.getElementById("kategori").value,
+        nominal: document.getElementById("nominal").value,
+        keterangan: document.getElementById("keterangan").value,
+        rowTagihan: document.getElementById("pilihTagihan").value
+      };
+
+      const btn = document.getElementById("btnSubmit");
+      btn.disabled = true;
+      btn.innerText = "Memproses & Mengirim WA...";
+
+      panggilServerGAS({ action: "simpanTransaksi", payload: payload })
+        .then(function(res) {
+          btn.disabled = false;
+          btn.innerText = "PROSES & KIRIM STRUK WA";
+          alert(res.pesan);
+          if (res.status === "OK") resetScanner();
+        })
+        .catch(function(err) {
+          btn.disabled = false;
+          btn.innerText = "PROSES & KIRIM STRUK WA";
+          alert("Gagal mengirim transaksi ke server: " + err);
+        });
+    }
+
+    function resetScanner() {
+      document.getElementById("panelSiswa").style.display = "none";
+      document.getElementById("formKasir").style.display = "none";
+      document.getElementById("boxBukaKasir").style.display = "block";
+      document.getElementById("areaScan").style.display = "block";
+      document.getElementById("nominal").value = "";
+      document.getElementById("keterangan").value = "";
+      document.getElementById("status").innerText = "Tekan tombol biru di bawah untuk memindai QR siswa";
+    }
+  </script>
 </body>
 </html>
