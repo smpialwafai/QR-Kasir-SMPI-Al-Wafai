@@ -334,7 +334,8 @@
           ⏹ HENTIKAN KAMERA
         </button>
         
-        <input type="file" id="fileQrInput" accept="image/*" capture="environment" style="display:none;" onchange="scanDariFile(this)">
+        <!-- Tanpa atribut capture="environment" agar HP menampilkan pilihan Kamera atau Galeri/File -->
+        <input type="file" id="fileQrInput" accept="image/*" style="display:none;" onchange="scanDariFile(this)">
         <button type="button" class="btn-gray" onclick="document.getElementById('fileQrInput').click()">
           🖼️ FOTO / PILIH GAMBAR QR
         </button>
