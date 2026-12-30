@@ -407,10 +407,8 @@
           <select id="modeTransaksi" onchange="ubahModeForm()">
             <option value="KELUAR">Uang Keluar (Jajan / Beli Buku / LKS / Seragam)</option>
             <option value="MASUK">Uang Masuk (Top Up / Setor Tabungan)</option>
-            <option value="LUNAS_TUNAI">Pelunasan Tagihan SPP (Bayar Tunai)</option>
-            <option value="LUNAS_SALDO">Pelunasan Tagihan SPP (Potong Saldo QR)</option>
-            <option value="LUNAS_TUNAI">Pelunasan Tagihan SAS (Bayar Tunai)</option>
-            <option value="LUNAS_SALDO">Pelunasan Tagihan SAS (Potong Saldo QR)</option>
+            <option value="LUNAS_TUNAI">Pelunasan Tagihan SPP / SAS (Bayar Tunai)</option>
+            <option value="LUNAS_SALDO">Pelunasan Tagihan SPP / SAS (Potong Saldo QR)</option>
           </select>
 
           <div id="grupTabungan">
@@ -592,8 +590,8 @@
             res.tagihan.forEach(t => {
               const infoVA = t.nomorVA
   ? `<div style="margin-top:6px; padding:6px 10px; background:#eff6ff; border:1px dashed #2563eb; border-radius:6px; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
-       <span>VA Xendit: <strong style="font-family:monospace; color:#1d4ed8;">${t.nomorVA}</strong></span>
-       <button type="button" onclick="navigator.clipboard.writeText('${t.nomorVA}'); alert('Nomor VA disalin: ${t.nomorVA}')" style="width:auto; margin-top:0; background:#2563eb; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:11px; cursor:pointer;">Salin VA</button>
+       <span>VA Duitku: <strong style="font-family:monospace; color:#1d4ed8;">${t.nomorVA}</strong></span>
+       <button type="button" onclick="navigator.clipboard.writeText('${t.nomorVA}'); alert('Nomor VA Duitku disalin: ${t.nomorVA}')" style="width:auto; margin-top:0; background:#2563eb; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:11px; cursor:pointer;">Salin VA</button>
      </div>`
   : ``;
 divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.idTagihan})<br>Nominal: Rp${t.nominal.toLocaleString("id-ID")} • JatuhTempo_Tgl: ${t.jatuhTempo}${infoVA}</div>`;
