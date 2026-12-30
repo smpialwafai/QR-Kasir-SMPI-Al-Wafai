@@ -405,19 +405,21 @@
 
           <label>Pilih Jenis Layanan</label>
           <select id="modeTransaksi" onchange="ubahModeForm()">
-            <option value="KELUAR">Uang Keluar (Jajan / Beli Buku / Seragam)</option>
+            <option value="KELUAR">Uang Keluar (Jajan / Beli Buku / LKS / Seragam)</option>
             <option value="MASUK">Uang Masuk (Top Up / Setor Tabungan)</option>
             <option value="LUNAS_TUNAI">Pelunasan Tagihan SPP (Bayar Tunai)</option>
             <option value="LUNAS_SALDO">Pelunasan Tagihan SPP (Potong Saldo QR)</option>
+            <option value="LUNAS_TUNAI">Pelunasan Tagihan SAS (Bayar Tunai)</option>
+            <option value="LUNAS_SALDO">Pelunasan Tagihan SAS (Potong Saldo QR)</option>
           </select>
 
           <div id="grupTabungan">
             <label>Kategori / Keperluan</label>
             <select id="kategori">
               <option value="Jajan Kantin">Jajan Kantin</option>
-              <option value="Beli Buku / ATK">Beli Buku / ATK</option>
+              <option value="Beli Buku / ATK">Beli Buku / LKS / ATK</option>
               <option value="Beli Seragam">Beli Seragam</option>
-              <option value="Iuran Kegiatan">Iuran Kegiatan</option>
+              <option value="Sumatif Akhir Semester">Pembayaran Kegiatan SAS</option>
               <option value="Setor Tabungan">Setor Tabungan</option>
             </select>
 
@@ -451,7 +453,7 @@
   </div>
 
   <div class="footer">
-    &copy; 2026 Sistem Keuangan Digital &bull; SMP Islam Al-Wafai Manyar-Gresik
+    &copy; 2026 Sistem Keuangan Digital V.1 &bull; SMP Islam Al-Wafai Manyar-Gresik
   </div>
 
   <script>
@@ -594,7 +596,7 @@
        <button type="button" onclick="navigator.clipboard.writeText('${t.nomorVA}'); alert('Nomor VA disalin: ${t.nomorVA}')" style="width:auto; margin-top:0; background:#2563eb; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:11px; cursor:pointer;">Salin VA</button>
      </div>`
   : ``;
-divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.idTagihan})<br>Nominal: Rp${t.nominal.toLocaleString("id-ID")} • JT: ${t.jatuhTempo}${infoVA}</div>`;
+divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.idTagihan})<br>Nominal: Rp${t.nominal.toLocaleString("id-ID")} • JatuhTempo: ${t.jatuhTempo}${infoVA}</div>`;
               selTag.innerHTML += `<option value="${t.rowIndex}">${t.jenis} - Rp${t.nominal.toLocaleString("id-ID")}</option>`;
             });
           } else {
