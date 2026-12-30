@@ -596,7 +596,7 @@
        <button type="button" onclick="navigator.clipboard.writeText('${t.nomorVA}'); alert('Nomor VA disalin: ${t.nomorVA}')" style="width:auto; margin-top:0; background:#2563eb; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:11px; cursor:pointer;">Salin VA</button>
      </div>`
   : ``;
-divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.idTagihan})<br>Nominal: Rp${t.nominal.toLocaleString("id-ID")} • JatuhTempo: ${t.jatuhTempo}${infoVA}</div>`;
+divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.idTagihan})<br>Nominal: Rp${t.nominal.toLocaleString("id-ID")} • JatuhTempo_Tgl: ${t.jatuhTempo}${infoVA}</div>`;
               selTag.innerHTML += `<option value="${t.rowIndex}">${t.jenis} - Rp${t.nominal.toLocaleString("id-ID")}</option>`;
             });
           } else {
