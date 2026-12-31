@@ -330,9 +330,19 @@
       margin-top: 16px;
       padding-bottom: 8px;
     }
-    /* TAMPILAN KHUSUS CETAK KWITANSI */
+    /* TAMPILAN KHUSUS CETAK KWITANSI (UKURAN 21 x 10.5 CM) */
     #areaCetakKwitansi { display: none; }
+    @page {
+      size: 210mm 105mm;
+      margin: 5mm;
+    }
     @media print {
+      html, body {
+        width: 210mm;
+        height: 105mm;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
       body * { visibility: hidden; }
       #areaCetakKwitansi, #areaCetakKwitansi * { visibility: visible; }
       #areaCetakKwitansi {
@@ -340,11 +350,13 @@
         position: absolute;
         left: 0;
         top: 0;
-        width: 100%;
-        padding: 16px;
+        width: 200mm;
+        max-height: 95mm;
+        padding: 0;
         background: #fff;
         color: #000;
         font-family: Arial, sans-serif;
+        box-sizing: border-box;
       }
     }
   </style>
@@ -475,75 +487,88 @@
   <div class="footer">
     &copy; 2027 Sistem Keuangan Digital V.1 &bull; SMP Islam Al-Wafai Manyar-Gresik
   </div>
-  <!-- TEMPLATE CETAK KWITANSI RESMI -->
+    <!-- TEMPLATE CETAK KWITANSI RESMI (UKURAN 21 x 10.5 CM) -->
   <div id="areaCetakKwitansi">
-    <div style="border: 2px solid #000; padding: 16px; max-width: 680px; margin: auto;">
-      <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px;">
-        <div style="font-size: 13px; font-weight: bold;">YAYASAN ALI WAFA CHUSNAN</div>
-        <div style="font-size: 17px; font-weight: bold;">SMP ISLAM AL-WAFAI (SMPI AL-WAFAI)</div>
-        <div style="font-size: 11px;">Jl. Makam Dalem III, RT 04/RW 01, Manyarejo, Manyar, Gresik</div>
+    <div style="border: 1.5px solid #000; padding: 8px 12px; width: 100%; box-sizing: border-box;">
+      <!-- KOP SEKOLAH -->
+      <div style="text-align: center; border-bottom: 1.5px solid #000; padding-bottom: 4px; margin-bottom: 6px;">
+        <div style="font-size: 10px; font-weight: bold; letter-spacing: 0.5px;">YAYASAN ALI WAFA CHUSNAN</div>
+        <div style="font-size: 13.5px; font-weight: bold;">SMP ISLAM AL-WAFAI</div>
+        <div style="font-size: 9px;">Jl. Makam Dalem III, RT 04/RW 01, Manyarejo, Manyar, Gresik</div>
       </div>
 
-      <div style="text-align: center; font-size: 15px; font-weight: bold; text-decoration: underline; margin-bottom: 12px;">
+      <div style="text-align: center; font-size: 11.5px; font-weight: bold; text-decoration: underline; margin-bottom: 6px;">
         BUKTI KWITANSI PEMBAYARAN
       </div>
 
-      <table style="width: 100%; font-size: 13px; border-collapse: collapse; margin-bottom: 12px;">
+      <!-- ISI KWITANSI 2 KOLOM (KIRI: RINCIAN, KANAN: NOMINAL & TTD) -->
+      <table style="width: 100%; border-collapse: collapse;">
         <tr>
-          <td style="width: 150px; padding: 4px 0;">No. Transaksi</td>
-          <td style="width: 15px;">:</td>
-          <td id="kwNoTrx" style="font-weight: bold;">-</td>
-        </tr>
-        <tr>
-          <td style="padding: 4px 0;">Tanggal & Waktu</td>
-          <td>:</td>
-          <td id="kwWaktu">-</td>
-        </tr>
-        <tr>
-          <td style="padding: 4px 0;">Nama Siswa</td>
-          <td>:</td>
-          <td id="kwNama" style="font-weight: bold;">-</td>
-        </tr>
-        <tr>
-          <td style="padding: 4px 0;">ID Siswa / Kelas</td>
-          <td>:</td>
-          <td id="kwKelas">-</td>
-        </tr>
-        <tr>
-          <td style="padding: 4px 0;">Untuk Pembayaran</td>
-          <td>:</td>
-          <td id="kwKeperluan" style="font-weight: bold;">-</td>
-        </tr>
-        <tr>
-          <td style="padding: 4px 0;">Keterangan</td>
-          <td>:</td>
-          <td id="kwKeterangan">-</td>
+          <!-- KOLOM KIRI: DATA TRANSAKSI -->
+          <td style="width: 56%; vertical-align: top; padding-right: 10px;">
+            <table style="width: 100%; font-size: 10px; border-collapse: collapse;">
+              <tr>
+                <td style="width: 98px; padding: 2px 0;">No. Transaksi</td>
+                <td style="width: 8px;">:</td>
+                <td id="kwNoTrx" style="font-weight: bold;">-</td>
+              </tr>
+              <tr>
+                <td style="padding: 2px 0;">Tanggal & Waktu</td>
+                <td>:</td>
+                <td id="kwWaktu">-</td>
+              </tr>
+              <tr>
+                <td style="padding: 2px 0;">Nama Siswa</td>
+                <td>:</td>
+                <td id="kwNama" style="font-weight: bold;">-</td>
+              </tr>
+              <tr>
+                <td style="padding: 2px 0;">ID Siswa / Kelas</td>
+                <td>:</td>
+                <td id="kwKelas">-</td>
+              </tr>
+              <tr>
+                <td style="padding: 2px 0;">Untuk Pembayaran</td>
+                <td>:</td>
+                <td id="kwKeperluan" style="font-weight: bold;">-</td>
+              </tr>
+              <tr>
+                <td style="padding: 2px 0; vertical-align: top;">Keterangan</td>
+                <td style="vertical-align: top;">:</td>
+                <td id="kwKeterangan">-</td>
+              </tr>
+            </table>
+          </td>
+
+          <!-- KOLOM KANAN: NOMINAL & TANDA TANGAN -->
+          <td style="width: 44%; vertical-align: top; border-left: 1px dashed #888; padding-left: 10px;">
+            <div style="border: 1.5px solid #000; background: #f3f4f6; padding: 6px 8px; text-align: center; margin-bottom: 8px;">
+              <div style="font-size: 9px; font-weight: bold;">NOMINAL DIBAYAR</div>
+              <div id="kwNominal" style="font-size: 14px; font-weight: bold; margin-top: 2px;">Rp0</div>
+            </div>
+
+            <table style="width: 100%; font-size: 9.5px; text-align: center;">
+              <tr>
+                <td style="width: 50%; vertical-align: bottom;">
+                  Penyetor,<br><br><br>
+                  ( ...................... )
+                </td>
+                <td style="width: 50%; vertical-align: bottom;">
+                  Gresik, <span id="kwTglCetak">-</span><br>
+                  Petugas TU,<br><br><br>
+                  ( <strong id="kwPetugas">Admin TU</strong> )
+                </td>
+              </tr>
+            </table>
+          </td>
         </tr>
       </table>
 
-      <div style="border: 1.5px solid #000; background: #f3f4f6; padding: 10px 14px; font-size: 15px; font-weight: bold; margin-bottom: 16px;">
-        NOMINAL DIBAYAR : <span id="kwNominal">Rp0</span>
-      </div>
-
-      <table style="width: 100%; font-size: 12px; text-align: center; margin-top: 10px;">
-        <tr>
-          <td style="width: 50%;">
-            Penyetor / Wali Murid,<br><br><br><br>
-            ( ........................................ )
-          </td>
-          <td style="width: 50%;">
-            Gresik, <span id="kwTglCetak">-</span><br>
-            Petugas Kasir / TU,<br><br><br>
-            ( <strong id="kwPetugas">Admin TU</strong> )
-          </td>
-        </tr>
-      </table>
-      <div style="font-size: 10px; color: #555; margin-top: 12px; border-top: 1px dashed #999; padding-top: 6px;">
+      <div style="font-size: 8px; color: #555; margin-top: 6px; border-top: 1px dashed #999; padding-top: 3px; text-align: center;">
         *Kwitansi ini dicetak otomatis dari Sistem Keuangan Digital SMPI Al-Wafai dan sah sebagai bukti pembayaran resmi.
       </div>
     </div>
   </div>
-
   <script>
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycby_5Fkz2En5C1hdh1wI4JeQrSr9f7Kd1ieomr932d5iUTBxSR3fArx9gkTIMjGFgKkROA/exec";
     let html5QrCode = null;
