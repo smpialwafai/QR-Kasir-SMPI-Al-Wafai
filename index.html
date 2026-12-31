@@ -404,31 +404,35 @@
           <input type="text" id="tglTransaksi" readonly>
 
           <label>Pilih Jenis Layanan</label>
-          <select id="modeTransaksi" onchange="ubahModeForm()">
+                    <select id="modeTransaksi" onchange="ubahModeForm()">
             <option value="KELUAR">Uang Keluar (Jajan / Beli Buku / Seragam)</option>
             <option value="MASUK">Uang Masuk (Top Up / Setor Tabungan)</option>
-            <option value="LUNAS_TUNAI">Pelunasan Tagihan SPP / SAS / LKS (Bayar Tunai)</option>
-            <option value="LUNAS_SALDO">Pelunasan Tagihan SPP / SAS / LKS (Potong Saldo QR)</option>
+            <option value="LUNAS_TUNAI">Pelunasan Penuh Tagihan SPP / SAS / LKS (Bayar Tunai)</option>
+            <option value="LUNAS_SALDO">Pelunasan Penuh Tagihan SPP / SAS / LKS (Potong Saldo QR)</option>
+            <option value="ANGSUR_TUNAI">Angsur / Cicil Tagihan (Bayar Tunai Sebagian)</option>
+            <option value="ANGSUR_SALDO">Angsur / Cicil Tagihan (Potong Saldo QR)</option>
           </select>
 
           <div id="grupTabungan">
-            <label>Kategori / Keperluan</label>
-            <select id="kategori">
-              <option value="Jajan Kantin">Jajan Kantin</option>
-              <option value="Beli Buku / ATK">Beli Buku / ATK</option>
-              <option value="Beli Seragam">Beli Seragam</option>
-              <option value="Sumatif Akhir Semester">Pembayaran Kegiatan SAS</option>
-              <option value="LKS 1 Tahun">Pembayaran LKS 1 Tahun</option>
-              <option value="Setor Tabungan">Setor Tabungan</option>
-            </select>
+            <div id="grupKategori">
+              <label>Kategori / Keperluan</label>
+              <select id="kategori">
+                <option value="Jajan Kantin">Jajan Kantin</option>
+                <option value="Beli Buku / ATK">Beli Buku / ATK</option>
+                <option value="Beli Seragam">Beli Seragam</option>
+                <option value="Sumatif Akhir Semester">Pembayaran Kegiatan SAS</option>
+                <option value="LKS 1 Tahun">Pembayaran LKS 1 Tahun</option>
+                <option value="Setor Tabungan">Setor Tabungan</option>
+              </select>
+            </div>
 
-            <label>Nominal (Rp)</label>
+            <label id="labelNominal">Nominal (Rp)</label>
             <input type="number" id="nominal" placeholder="Contoh: 10000" inputmode="numeric">
             
             <label>Keterangan Tambahan (Opsional)</label>
             <input type="text" id="keterangan" placeholder="Catatan singkat...">
           </div>
-
+          
           <div id="grupTagihan" style="display:none;">
             <label>Pilih Tagihan yang Dilunasi</label>
             <select id="pilihTagihan"></select>
@@ -632,17 +636,34 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
       ubahModeForm();
     }
 
-    function ubahModeForm() {
+        function ubahModeForm() {
       const m = document.getElementById("modeTransaksi").value;
-      const isTagihan = (m === "LUNAS_TUNAI" || m === "LUNAS_SALDO");
+      const isLunas = (m === "LUNAS_TUNAI" || m === "LUNAS_SALDO");
+      const isAngsur = (m === "ANGSUR_TUNAI" || m === "ANGSUR_SALDO");
+      const adaTagihan = (isLunas || isAngsur);
+
       const btnSubmit = document.getElementById("btnSubmit");
       const selTag = document.getElementById("pilihTagihan");
       const infoKosong = document.getElementById("infoTagihanKosong");
+      const grupTabungan = document.getElementById("grupTabungan");
+      const grupKategori = document.getElementById("grupKategori");
+      const labelNominal = document.getElementById("labelNominal");
 
-      document.getElementById("grupTabungan").style.display = isTagihan ? "none" : "block";
-      document.getElementById("grupTagihan").style.display = isTagihan ? "block" : "none";
+      document.getElementById("grupTagihan").style.display = adaTagihan ? "block" : "none";
 
-      if (isTagihan) {
+      if (isLunas) {
+        grupTabungan.style.display = "none";
+      } else if (isAngsur) {
+        grupTabungan.style.display = "block";
+        grupKategori.style.display = "none";
+        labelNominal.innerText = "Nominal Angsuran (Rp)";
+      } else {
+        grupTabungan.style.display = "block";
+        grupKategori.style.display = "block";
+        labelNominal.innerText = "Nominal (Rp)";
+      }
+
+      if (adaTagihan) {
         if (jumlahTagihanAktif === 0) {
           selTag.style.display = "none";
           infoKosong.style.display = "block";
