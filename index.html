@@ -330,6 +330,23 @@
       margin-top: 16px;
       padding-bottom: 8px;
     }
+    /* TAMPILAN KHUSUS CETAK KWITANSI */
+    #areaCetakKwitansi { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #areaCetakKwitansi, #areaCetakKwitansi * { visibility: visible; }
+      #areaCetakKwitansi {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 16px;
+        background: #fff;
+        color: #000;
+        font-family: Arial, sans-serif;
+      }
+    }
   </style>
 </head>
 <body>
@@ -458,6 +475,74 @@
   <div class="footer">
     &copy; 2027 Sistem Keuangan Digital V.1 &bull; SMP Islam Al-Wafai Manyar-Gresik
   </div>
+  <!-- TEMPLATE CETAK KWITANSI RESMI -->
+  <div id="areaCetakKwitansi">
+    <div style="border: 2px solid #000; padding: 16px; max-width: 680px; margin: auto;">
+      <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px;">
+        <div style="font-size: 13px; font-weight: bold;">YAYASAN ALI WAFA CHUSNAN</div>
+        <div style="font-size: 17px; font-weight: bold;">SMP ISLAM AL-WAFAI (SMPI AL-WAFAI)</div>
+        <div style="font-size: 11px;">Jl. Makam Dalem III, RT 04/RW 01, Manyarejo, Manyar, Gresik</div>
+      </div>
+
+      <div style="text-align: center; font-size: 15px; font-weight: bold; text-decoration: underline; margin-bottom: 12px;">
+        BUKTI KWITANSI PEMBAYARAN
+      </div>
+
+      <table style="width: 100%; font-size: 13px; border-collapse: collapse; margin-bottom: 12px;">
+        <tr>
+          <td style="width: 150px; padding: 4px 0;">No. Transaksi</td>
+          <td style="width: 15px;">:</td>
+          <td id="kwNoTrx" style="font-weight: bold;">-</td>
+        </tr>
+        <tr>
+          <td style="padding: 4px 0;">Tanggal & Waktu</td>
+          <td>:</td>
+          <td id="kwWaktu">-</td>
+        </tr>
+        <tr>
+          <td style="padding: 4px 0;">Nama Siswa</td>
+          <td>:</td>
+          <td id="kwNama" style="font-weight: bold;">-</td>
+        </tr>
+        <tr>
+          <td style="padding: 4px 0;">ID Siswa / Kelas</td>
+          <td>:</td>
+          <td id="kwKelas">-</td>
+        </tr>
+        <tr>
+          <td style="padding: 4px 0;">Untuk Pembayaran</td>
+          <td>:</td>
+          <td id="kwKeperluan" style="font-weight: bold;">-</td>
+        </tr>
+        <tr>
+          <td style="padding: 4px 0;">Keterangan</td>
+          <td>:</td>
+          <td id="kwKeterangan">-</td>
+        </tr>
+      </table>
+
+      <div style="border: 1.5px solid #000; background: #f3f4f6; padding: 10px 14px; font-size: 15px; font-weight: bold; margin-bottom: 16px;">
+        NOMINAL DIBAYAR : <span id="kwNominal">Rp0</span>
+      </div>
+
+      <table style="width: 100%; font-size: 12px; text-align: center; margin-top: 10px;">
+        <tr>
+          <td style="width: 50%;">
+            Penyetor / Wali Murid,<br><br><br><br>
+            ( ........................................ )
+          </td>
+          <td style="width: 50%;">
+            Gresik, <span id="kwTglCetak">-</span><br>
+            Petugas Kasir / TU,<br><br><br>
+            ( <strong id="kwPetugas">Admin TU</strong> )
+          </td>
+        </tr>
+      </table>
+      <div style="font-size: 10px; color: #555; margin-top: 12px; border-top: 1px dashed #999; padding-top: 6px;">
+        *Kwitansi ini dicetak otomatis dari Sistem Keuangan Digital SMPI Al-Wafai dan sah sebagai bukti pembayaran resmi.
+      </div>
+    </div>
+  </div>
 
   <script>
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycby_5Fkz2En5C1hdh1wI4JeQrSr9f7Kd1ieomr932d5iUTBxSR3fArx9gkTIMjGFgKkROA/exec";
@@ -570,6 +655,7 @@
           }
           document.getElementById("status").innerText = "";
           idSiswaAktif = res.siswa.id;
+          window.dataSiswaKwitansi = res.siswa;
           document.getElementById("sId").innerText = res.siswa.id;
           document.getElementById("sNama").innerText = res.siswa.nama;
           document.getElementById("sKelas").innerText = res.siswa.kelas;
@@ -608,11 +694,15 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
 
           const divRiw = document.getElementById("listRiwayat");
           divRiw.innerHTML = res.riwayat.length ? "" : "<div style='font-size:12px;color:#64748b;'>Belum ada riwayat transaksi.</div>";
-          res.riwayat.forEach(r => {
+                    res.riwayat.forEach((r, idx) => {
             const isIn = r.jenis === "MASUK";
-            divRiw.innerHTML += `<div class="riwayat-item">
+            const dataJson = encodeURIComponent(JSON.stringify(r));
+            divRiw.innerHTML += `<div class="riwayat-item" style="align-items:center;">
               <span><strong>${r.kategori}</strong><br><small style="color:#64748b">${r.waktu}</small></span>
-              <span class="${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}Rp${r.nominal.toLocaleString("id-ID")}</span>
+              <span style="text-align:right;">
+                <span class="${isIn ? 'in' : 'out'}" style="display:block;">${isIn ? '+' : '-'}Rp${r.nominal.toLocaleString("id-ID")}</span>
+                <button type="button" onclick="cetakKwitansiRiwayat('${dataJson}')" style="width:auto; margin-top:4px; padding:3px 8px; font-size:11px; background:#0284c7; color:#fff; border:none; border-radius:6px; cursor:pointer;">🖨️ Kwitansi</button>
+              </span>
             </div>`;
           });
 
@@ -723,6 +813,38 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
       document.getElementById("keterangan").value = "";
       document.getElementById("status").innerText = "Tekan tombol biru di bawah untuk memindai kartu QR siswa";
     }
+
+        function cetakKwitansiRiwayat(encodedData) {
+      const r = JSON.parse(decodeURIComponent(encodedData));
+      const s = window.dataSiswaKwitansi || {};
+      tampilkanDanPrintKwitansi({
+        noTrx: r.idTrx || ("TRX-" + Date.now().toString().slice(-6)),
+        waktu: r.waktu || "-",
+        nama: s.nama || "-",
+        idKelas: (s.id || "-") + " / Kelas " + (s.kelas || "-") + " (" + (s.program || "-") + ")",
+        keperluan: r.kategori || "-",
+        keterangan: r.keterangan || "Tercatat di Sistem Keuangan QR",
+        nominal: Number(r.nominal) || 0,
+        petugas: r.petugas || "Petugas TU"
+      });
+    }
+
+    function tampilkanDanPrintKwitansi(info) {
+      document.getElementById("kwNoTrx").innerText = info.noTrx;
+      document.getElementById("kwWaktu").innerText = info.waktu;
+      document.getElementById("kwNama").innerText = info.nama;
+      document.getElementById("kwKelas").innerText = info.idKelas;
+      document.getElementById("kwKeperluan").innerText = info.keperluan;
+      document.getElementById("kwKeterangan").innerText = info.keterangan;
+      document.getElementById("kwNominal").innerText = "Rp" + info.nominal.toLocaleString("id-ID") + ",-";
+      document.getElementById("kwPetugas").innerText = info.petugas;
+
+      const tglHariIni = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+      document.getElementById("kwTglCetak").innerText = tglHariIni;
+
+      window.print();
+    }
+
   </script>
 </body>
 </html>
