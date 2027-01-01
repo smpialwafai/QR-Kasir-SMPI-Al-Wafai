@@ -820,6 +820,17 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
         if (typeof prosesHasilScan === "function" && idSiswaAktif) {
           prosesHasilScan(idSiswaAktif);
         }
+        // 1. Refresh data saldo, tagihan, dan riwayat siswa terbaru
+        if (typeof prosesHasilScan === "function" && idSiswaAktif) {
+          prosesHasilScan(idSiswaAktif);
+        }
+
+        // 2. Kosongkan form & kembalikan tampilan ke menu input PIN kasir
+        document.getElementById("pinPetugas").value = "";
+        document.getElementById("nominal").value = "";
+        document.getElementById("keterangan").value = "";
+        document.getElementById("formKasir").style.display = "none";
+        document.getElementById("boxBukaKasir").style.display = "block";
 
         if (mauCetak) {
           const s = window.dataSiswaKwitansi || {};
