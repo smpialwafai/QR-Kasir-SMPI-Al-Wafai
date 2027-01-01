@@ -816,9 +816,6 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
 
               if (res.status === "OK") {
     const mauCetak = confirm("✅ " + (res.message || "Transaksi berhasil disimpan & struk WA terkirim!") + "\n\nTekan OK untuk CETAK KWITANSI, atau Batal untuk KEMBALI ke halaman kasir.");
-
-    if (mauCetak) {
-        tampilkanDanPrintKwitansi(res.kwitansi || res);
     }
 
     // 1. Beri jeda 1,5 detik lalu refresh data saldo, tagihan, dan riwayat
