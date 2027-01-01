@@ -796,8 +796,11 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
       }
     }
 
-    function simpanTransaksi() {
+        function simpanTransaksi() {
       const mode = document.getElementById("modeTransaksi").value;
+      const selTagihan = document.getElementById("pilihTagihan");
+      const teksTagihan = selTagihan.options[selTagihan.selectedIndex] ? selTagihan.options[selTagihan.selectedIndex].text : "";
+
       const payload = {
         pin: document.getElementById("pinPetugas").value,
         idSiswa: idSiswaAktif,
@@ -805,7 +808,7 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
         kategori: document.getElementById("kategori").value,
         nominal: document.getElementById("nominal").value,
         keterangan: document.getElementById("keterangan").value,
-        rowTagihan: document.getElementById("pilihTagihan").value
+        rowTagihan: selTagihan.value
       };
 
       const btn = document.getElementById("btnSubmit");
@@ -813,49 +816,62 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
       btn.innerText = "Memproses & Mengirim WA...";
 
       panggilServerGAS({ action: "simpanTransaksi", payload: payload })
-            .then(function(res) {
-        btn.disabled = false;
-        btn.innerText = "✅ PROSES & KIRIM STRUK WA";
+        .then(function(res) {
+          btn.disabled = false;
+          btn.innerText = "✅ PROSES & KIRIM STRUK WA";
 
-        if (res.status === "OK") {
-          const mauCetak = confirm("✅ " + (res.message || "Transaksi berhasil disimpan & struk WA terkirim!") + "\n\nTekan OK untuk CETAK KWITANSI, atau Batal untuk KEMBALI ke halaman kasir.");
-
-          // 1. Beri jeda 1,5 detik lalu refresh data saldo, tagihan, dan riwayat
-          setTimeout(function() {
-            if (typeof prosesHasilScan === "function") {
-              prosesHasilScan(idSiswaAktif);
-            }
-          }, 1500);
-
-          // 2. Kosongkan form & kembalikan tampilan ke menu input PIN kasir
-          document.getElementById("pinPetugas").value = "";
-          document.getElementById("nominal").value = "";
-          document.getElementById("keterangan").value = "";
-          document.getElementById("formKasir").style.display = "none";
-          document.getElementById("boxBukaKasir").style.display = "block";
-
-          if (mauCetak) {
+          if (res.status === "OK") {
             const s = window.dataSiswaKwitansi || {};
-            tampilkanDanPrintKwitansi({
-              noTrx: res.idTrx || ("TRX-" + Date.now()),
+            
+            // Ambil nominal dari server (jika ada), atau input manual, atau teks tagihan
+            let nominalKwitansi = Number(res.nominal) || Number(payload.nominal) || 0;
+            if (nominalKwitansi === 0 && teksTagihan.includes("Rp")) {
+              const angkaTagihan = teksTagihan.split("Rp")[1].replace(/\D/g, "");
+              nominalKwitansi = Number(angkaTagihan) || 0;
+            }
+
+            const keperluanKwitansi = (mode.includes("LUNAS") || mode.includes("ANGSUR")) 
+              ? (teksTagihan.split(" - ")[0] || "Pembayaran Tagihan") 
+              : (payload.kategori || "-");
+
+            const dataCetak = {
+              noTrx: res.idTrx || ("TRX-" + Date.now().toString().slice(-6)),
               waktu: res.waktu || new Date().toLocaleString("id-ID"),
               nama: s.nama || "-",
-              idKelas: (s.id || "-") + " / Kelas " + (s.kelas || "-"),
-              keperluan: payload.kategori || "-",
-              keterangan: payload.keterangan || "Tercatat di sistem",
-              nominal: Number(payload.nominal) || 0,
+              idKelas: (s.id || "-") + " / Kelas " + (s.kelas || "-") + " (" + (s.program || "-") + ")",
+              keperluan: keperluanKwitansi,
+              keterangan: payload.keterangan || "Tercatat di Sistem Keuangan QR",
+              nominal: nominalKwitansi,
               petugas: res.petugas || "Petugas TU"
-            });
+            };
+
+            // Reset input form tapi tetap di halaman profil siswa
+            document.getElementById("pinPetugas").value = "";
+            document.getElementById("nominal").value = "";
+            document.getElementById("keterangan").value = "";
+            document.getElementById("formKasir").style.display = "none";
+            document.getElementById("boxBukaKasir").style.display = "block";
+
+            // Refresh saldo & riwayat siswa secara otomatis
+            onScanSuccess(idSiswaAktif);
+
+            // Tanyakan cetak kwitansi
+            const mauCetak = confirm("✅ " + (res.pesan || res.message || "Transaksi berhasil disimpan!") + "\n\nTekan OK untuk CETAK KWITANSI, atau Batal untuk menutup.");
+            if (mauCetak) {
+              setTimeout(function() {
+                tampilkanDanPrintKwitansi(dataCetak);
+              }, 300);
+            }
+          } else {
+            // Jika saldo kurang / PIN salah, tampilkan pesan tanpa menutup form
+            alert("❌ GAGAL: " + (res.pesan || res.message || "Terjadi kesalahan."));
           }
-        } else {
-          alert("❌ " + res.pesan);
-        }
-      })
-      .catch(function(err) {
-        btn.disabled = false;
-        btn.innerText = "✅ PROSES & KIRIM STRUK WA";
-        alert("Gagal mengirim transaksi ke server: " + err);
-      });
+        })
+        .catch(function(err) {
+          btn.disabled = false;
+          btn.innerText = "✅ PROSES & KIRIM STRUK WA";
+          alert("Gagal mengirim transaksi ke server: " + err);
+        });
     }
 
     function resetScanner() {
