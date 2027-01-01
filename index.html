@@ -470,7 +470,7 @@
             </div>
           </div>
 
-          <button class="btn-green" id="btnSubmit" onclick="simpanTransaksi()">✅ PROSES & KIRIM STRUK WA</button>
+          <button type="button" class="btn-green" id="btnSubmit" onclick="simpanTransaksi()">✅ PROSES & KIRIM STRUK WA</button>
         </div>
 
         <!-- 15 RIWAYAT TRANSAKSI TERAKHIR -->
@@ -479,7 +479,7 @@
           <div id="listRiwayat"></div>
         </div>
 
-        <button class="btn-gray" onclick="resetScanner()">🔄 Scan Kartu Siswa Lain</button>
+        <button type="button" class="btn-gray" onclick="resetScanner()">🔄 Scan Kartu Siswa Lain</button>
       </div>
     </div>
   </div>
@@ -587,7 +587,6 @@
       el.value = `${tglStr} • ${jamStr} WIB`;
     }
 
-    async function panggilServerGAS(dataKirim) {
     async function panggilServerGAS(dataKirim) {
   const urlSegar = GAS_API_URL + "?t=" + Date.now();
   const response = await fetch(urlSegar, {
