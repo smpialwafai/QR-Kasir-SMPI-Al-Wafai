@@ -814,49 +814,45 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
         btn.disabled = false;
         btn.innerText = "✅ PROSES & KIRIM STRUK WA";
 
-              if (res.status === "OK") {
-    const mauCetak = confirm("✅ " + (res.message || "Transaksi berhasil disimpan & struk WA terkirim!") + "\n\nTekan OK untuk CETAK KWITANSI, atau Batal untuk KEMBALI ke halaman kasir.");
-    }
+        if (res.status === "OK") {
+          const mauCetak = confirm("✅ " + (res.message || "Transaksi berhasil disimpan & struk WA terkirim!") + "\n\nTekan OK untuk CETAK KWITANSI, atau Batal untuk KEMBALI ke halaman kasir.");
 
-    // 1. Beri jeda 1,5 detik lalu refresh data saldo, tagihan, dan riwayat
-    setTimeout(function() {
-        if (typeof prosesHasilScan === "function") {
-            prosesHasilScan(idSiswaAktif);
+          // 1. Beri jeda 1,5 detik lalu refresh data saldo, tagihan, dan riwayat
+          setTimeout(function() {
+            if (typeof prosesHasilScan === "function") {
+              prosesHasilScan(idSiswaAktif);
+            }
+          }, 1500);
+
+          // 2. Kosongkan form & kembalikan tampilan ke menu input PIN kasir
+          document.getElementById("pinPetugas").value = "";
+          document.getElementById("nominal").value = "";
+          document.getElementById("keterangan").value = "";
+          document.getElementById("formKasir").style.display = "none";
+          document.getElementById("boxBukaKasir").style.display = "block";
+
+          if (mauCetak) {
+            const s = window.dataSiswaKwitansi || {};
+            tampilkanDanPrintKwitansi({
+              noTrx: res.idTrx || ("TRX-" + Date.now()),
+              waktu: res.waktu || new Date().toLocaleString("id-ID"),
+              nama: s.nama || "-",
+              idKelas: (s.id || "-") + " / Kelas " + (s.kelas || "-"),
+              keperluan: payload.kategori || "-",
+              keterangan: payload.keterangan || "Tercatat di sistem",
+              nominal: Number(payload.nominal) || 0,
+              petugas: res.petugas || "Petugas TU"
+            });
+          }
+        } else {
+          alert("❌ " + res.pesan);
         }
-    }, 1500);
-
-    // 2. Kosongkan form & kembalikan tampilan ke input PIN
-    // (Biarkan kode baris 828 ke bawah tetap seperti aslinya)
-
-        // 2. Kosongkan form & kembalikan tampilan ke menu input PIN kasir
-        document.getElementById("pinPetugas").value = "";
-        document.getElementById("nominal").value = "";
-        document.getElementById("keterangan").value = "";
-        document.getElementById("formKasir").style.display = "none";
-        document.getElementById("boxBukaKasir").style.display = "block";
-
-        if (mauCetak) {
-          const s = window.dataSiswaKwitansi || {};
-          tampilkanDanPrintKwitansi({
-            noTrx: res.idTrx || ("TRX-" + Date.now()),
-            waktu: res.waktu || new Date().toLocaleString("id-ID"),
-            nama: s.nama || "-",
-            idKelas: (s.id || "-") + " / Kelas " + (s.kelas || "-"),
-            keperluan: payload.kategori || "-",
-            keterangan: payload.keterangan || "Tercatat di sistem",
-            nominal: Number(payload.nominal) || 0,
-            petugas: res.petugas || "Petugas TU"
-          });
-        }
-      } else {
-        alert("❌ " + res.pesan);
-      }
-    })
-        .catch(function(err) {
-          btn.disabled = false;
-          btn.innerText = "✅ PROSES & KIRIM STRUK WA";
-          alert("Gagal mengirim transaksi ke server: " + err);
-        });
+      })
+      .catch(function(err) {
+        btn.disabled = false;
+        btn.innerText = "✅ PROSES & KIRIM STRUK WA";
+        alert("Gagal mengirim transaksi ke server: " + err);
+      });
     }
 
     function resetScanner() {
@@ -875,7 +871,7 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
       document.getElementById("status").innerText = "Tekan tombol biru di bawah untuk memindai kartu QR siswa";
     }
 
-        function cetakKwitansiRiwayat(encodedData) {
+    function cetakKwitansiRiwayat(encodedData) {
       const r = JSON.parse(decodeURIComponent(encodedData));
       const s = window.dataSiswaKwitansi || {};
       tampilkanDanPrintKwitansi({
