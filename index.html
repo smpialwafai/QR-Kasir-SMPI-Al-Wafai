@@ -810,6 +810,10 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
       btn.innerText = "Memproses & Mengirim WA...";
 
       panggilServerGAS({ action: "simpanTransaksi", payload: payload })
+            .then(function(res) {
+        btn.disabled = false;
+        btn.innerText = "✅ PROSES & KIRIM STRUK WA";
+
               if (res.status === "OK") {
         const mauCetak = confirm("✅ " + (res.pesan || "Transaksi berhasil disimpan!") + "\n\nTekan OK untuk CETAK KWITANSI, atau Batal untuk KEMBALI ke halaman kasir.");
 
