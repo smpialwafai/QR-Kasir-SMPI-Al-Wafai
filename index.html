@@ -815,15 +815,21 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
         btn.innerText = "✅ PROSES & KIRIM STRUK WA";
 
               if (res.status === "OK") {
-        const mauCetak = confirm("✅ " + (res.pesan || "Transaksi berhasil disimpan!") + "\n\nTekan OK untuk CETAK KWITANSI, atau Batal untuk KEMBALI ke halaman kasir.");
+    const mauCetak = confirm("✅ " + (res.message || "Transaksi berhasil disimpan & struk WA terkirim!") + "\n\nTekan OK untuk CETAK KWITANSI, atau Batal untuk KEMBALI ke halaman kasir.");
 
-        if (typeof prosesHasilScan === "function" && idSiswaAktif) {
-          prosesHasilScan(idSiswaAktif);
+    if (mauCetak) {
+        tampilkanDanPrintKwitansi(res.kwitansi || res);
+    }
+
+    // 1. Beri jeda 1,5 detik lalu refresh data saldo, tagihan, dan riwayat
+    setTimeout(function() {
+        if (typeof prosesHasilScan === "function") {
+            prosesHasilScan(idSiswaAktif);
         }
-        // 1. Refresh data saldo, tagihan, dan riwayat siswa terbaru
-        if (typeof prosesHasilScan === "function" && idSiswaAktif) {
-          prosesHasilScan(idSiswaAktif);
-        }
+    }, 1500);
+
+    // 2. Kosongkan form & kembalikan tampilan ke input PIN
+    // (Biarkan kode baris 828 ke bawah tetap seperti aslinya)
 
         // 2. Kosongkan form & kembalikan tampilan ke menu input PIN kasir
         document.getElementById("pinPetugas").value = "";
