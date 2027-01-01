@@ -813,9 +813,22 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
         .then(function(res) {
           btn.disabled = false;
           btn.innerText = "✅ PROSES & KIRIM STRUK WA";
-          alert(res.pesan);
-          if (res.status === "OK") resetScanner();
-        })
+     if (res.status === "OK") {
+        const s = window.dataSiswaKwitansi || {};
+        resetScanner();
+        tampilkanDanPrintKwitansi({
+          noTrx: res.idTrx || ("TRX-" + Date.now()),
+          waktu: res.waktu || new Date().toLocaleString("id-ID"),
+          nama: s.nama || "-",
+          idKelas: (s.id || "-") + " / Kelas " + (s.kelas || "-"),
+          keperluan: payload.kategori || "-",
+          keterangan: payload.keterangan || "Tercatat di sistem",
+          nominal: Number(payload.nominal) || 0,
+          petugas: res.petugas || "Petugas TU"
+        });
+      } else {
+        alert(res.pesan);
+      }
         .catch(function(err) {
           btn.disabled = false;
           btn.innerText = "✅ PROSES & KIRIM STRUK WA";
