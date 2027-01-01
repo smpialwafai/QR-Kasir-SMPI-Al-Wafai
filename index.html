@@ -810,24 +810,28 @@ divTag.innerHTML += `<div class="tagihan-item"><strong>${t.jenis}</strong> (${t.
       btn.innerText = "Memproses & Mengirim WA...";
 
       panggilServerGAS({ action: "simpanTransaksi", payload: payload })
-        .then(function(res) {
-          btn.disabled = false;
-          btn.innerText = "✅ PROSES & KIRIM STRUK WA";
-     if (res.status === "OK") {
-        const s = window.dataSiswaKwitansi || {};
-        resetScanner();
-        tampilkanDanPrintKwitansi({
-          noTrx: res.idTrx || ("TRX-" + Date.now()),
-          waktu: res.waktu || new Date().toLocaleString("id-ID"),
-          nama: s.nama || "-",
-          idKelas: (s.id || "-") + " / Kelas " + (s.kelas || "-"),
-          keperluan: payload.kategori || "-",
-          keterangan: payload.keterangan || "Tercatat di sistem",
-          nominal: Number(payload.nominal) || 0,
-          petugas: res.petugas || "Petugas TU"
-        });
-            } else {
-        alert(res.pesan);
+              if (res.status === "OK") {
+        const mauCetak = confirm("✅ " + (res.pesan || "Transaksi berhasil disimpan!") + "\n\nTekan OK untuk CETAK KWITANSI, atau Batal untuk KEMBALI ke halaman kasir.");
+
+        if (typeof prosesHasilScan === "function" && idSiswaAktif) {
+          prosesHasilScan(idSiswaAktif);
+        }
+
+        if (mauCetak) {
+          const s = window.dataSiswaKwitansi || {};
+          tampilkanDanPrintKwitansi({
+            noTrx: res.idTrx || ("TRX-" + Date.now()),
+            waktu: res.waktu || new Date().toLocaleString("id-ID"),
+            nama: s.nama || "-",
+            idKelas: (s.id || "-") + " / Kelas " + (s.kelas || "-"),
+            keperluan: payload.kategori || "-",
+            keterangan: payload.keterangan || "Tercatat di sistem",
+            nominal: Number(payload.nominal) || 0,
+            petugas: res.petugas || "Petugas TU"
+          });
+        }
+      } else {
+        alert("❌ " + res.pesan);
       }
     })
         .catch(function(err) {
